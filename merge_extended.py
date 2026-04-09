@@ -1,5 +1,10 @@
 import pandas as pd
 
+# Data pipeline order:
+#   1. merge_datasets.py      -> suicide_socioeconomic_merged.csv
+#   2. merge_extended.py      -> suicide_socioeconomic_extended.csv  (this file)
+#   3. add_alcohol_data.py    -> appends alcohol_consumption column (WHO GHO API)
+
 NEW_WB_FILE  = "f19651ba-ebb9-4ce8-9a56-95c8f2a01b0b_Data.csv"
 BASE_MERGED  = "suicide_socioeconomic_merged.csv"
 OUTPUT_FILE  = "suicide_socioeconomic_extended.csv"

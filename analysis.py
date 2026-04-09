@@ -49,8 +49,20 @@ df["log_gdp"] = np.log(df["gdp_per_capita"])
 # Drop rows with missing target or core features
 CORE_FEATURES = ["log_gdp", "gini", "unemployment",
                  "health_exp_pct_gdp", "govt_health_exp_pct_gdp"]
-EXTENDED_FEATURES = CORE_FEATURES + ["edu_upper_secondary_pct", "poverty_headcount_300"]
+EXTENDED_FEATURES = CORE_FEATURES + ["edu_upper_secondary_pct", "poverty_headcount_300",
+                                      "alcohol_consumption"]
 TARGET = "suicide_rate_age_standardized"
+
+FEATURE_LABELS = {
+    "log_gdp":                 "log(GDP per capita)",
+    "gini":                    "Gini Index",
+    "unemployment":            "Unemployment (%)",
+    "health_exp_pct_gdp":      "Health Exp. (% GDP)",
+    "govt_health_exp_pct_gdp": "Govt Health Exp. (% GDP)",
+    "edu_upper_secondary_pct": "Upper Secondary Attainment (%)",
+    "poverty_headcount_300":   "Poverty ($3/day, %)",
+    "alcohol_consumption":     "Alcohol Consumption (L/capita)",
+}
 
 df_core = df.dropna(subset=[TARGET] + CORE_FEATURES).copy()
 df_ext  = df.dropna(subset=[TARGET] + EXTENDED_FEATURES).copy()
@@ -63,19 +75,16 @@ print(f"Extended dataset: {df_ext.shape[0]} rows, {df_ext['country'].nunique()} 
 # ──────────────────────────────────────────────────────────────────────────────
 
 # --- 2a. Distributions ---
-fig, axes = plt.subplots(2, 4, figsize=(18, 8))
-cols_plot = [TARGET, "log_gdp", "gini", "unemployment",
-             "health_exp_pct_gdp", "govt_health_exp_pct_gdp",
-             "edu_upper_secondary_pct", "poverty_headcount_300"]
-labels = ["Suicide Rate\n(age-std, /100k)", "log(GDP per capita)",
-          "Gini Index", "Unemployment (%)",
-          "Health Exp. (% GDP)", "Govt Health Exp.\n(% GDP)",
-          "Upper Secondary\nAttainment (%)", "Poverty\n($3/day, %)"]
-for ax, col, lbl in zip(axes.flat, cols_plot, labels):
+cols_plot = [TARGET] + EXTENDED_FEATURES
+ncols = 3
+nrows = (len(cols_plot) + ncols - 1) // ncols
+fig, axes = plt.subplots(nrows, ncols, figsize=(18, 5 * nrows))
+for ax, col in zip(axes.flat, cols_plot):
     data = df[col].dropna()
     ax.hist(data, bins=40, edgecolor="white", color="#4C72B0")
-    ax.set_title(lbl, fontsize=9)
-    ax.set_xlabel("")
+    ax.set_title(FEATURE_LABELS.get(col, col), fontsize=9)
+for ax in axes.flat[len(cols_plot):]:
+    ax.set_visible(False)
 plt.suptitle("Variable Distributions", fontsize=13, y=1.01)
 plt.tight_layout()
 plt.savefig("figures/01_distributions.png", dpi=150, bbox_inches="tight")
@@ -109,21 +118,20 @@ plt.close()
 print("Saved: figures/03_global_trend.png")
 
 # --- 2d. Scatter: each feature vs suicide rate ---
-fig, axes = plt.subplots(2, 3, figsize=(16, 9))
-scatter_features = ["log_gdp", "gini", "unemployment",
-                    "health_exp_pct_gdp", "govt_health_exp_pct_gdp", "edu_upper_secondary_pct"]
-scatter_labels   = ["log(GDP per capita)", "Gini Index", "Unemployment (%)",
-                    "Health Exp. (% GDP)", "Govt Health Exp. (% GDP)", "Upper Secondary Attainment (%)"]
-for ax, feat, lbl in zip(axes.flat, scatter_features, scatter_labels):
+scatter_features = EXTENDED_FEATURES
+fig, axes = plt.subplots(2, 4, figsize=(20, 9))
+for ax, feat in zip(axes.flat, scatter_features):
     sub = df[[feat, TARGET]].dropna()
     ax.scatter(sub[feat], sub[TARGET], alpha=0.2, s=8, color="#4C72B0")
     m, b, r, p, _ = stats.linregress(sub[feat], sub[TARGET])
     xline = np.linspace(sub[feat].min(), sub[feat].max(), 200)
     ax.plot(xline, m * xline + b, color="crimson", linewidth=1.5,
             label=f"r={r:.2f}, p={'<.001' if p < .001 else f'{p:.3f}'}")
-    ax.set_xlabel(lbl, fontsize=9)
+    ax.set_xlabel(FEATURE_LABELS.get(feat, feat), fontsize=9)
     ax.set_ylabel("Suicide rate" if ax in axes[:, 0] else "")
     ax.legend(fontsize=8)
+for ax in axes.flat[len(scatter_features):]:
+    ax.set_visible(False)
 plt.suptitle("Feature vs. Suicide Rate (country-year observations)", fontsize=12)
 plt.tight_layout()
 plt.savefig("figures/04_scatter_features.png", dpi=150, bbox_inches="tight")
